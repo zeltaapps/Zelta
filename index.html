@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zelta — Your trading blind spots. Exposed.</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" onerror="console.error('jsPDF failed to load')"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#070B14;--surface:#0E1525;--surface2:#141D30;--surface3:#1A2540;--border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.14);--text:#E8EDF8;--muted:#6B7A99;--muted2:#8A9BBF;--green:#00D68F;--green-dim:rgba(0,214,143,0.12);--green-glow:rgba(0,214,143,0.25);--red:#FF4D6A;--red-dim:rgba(255,77,106,0.12);--blue:#4D9EFF;--blue-dim:rgba(77,158,255,0.12);--amber:#FFB547;--amber-dim:rgba(255,181,71,0.12);--purple:#A78BFA;--purple-dim:rgba(167,139,250,0.12);--radius:14px;--radius-sm:8px;}
+[data-theme="light"]{--bg:#F7F5F0;--surface:#FFFFFF;--surface2:#F0EDE8;--surface3:#E8E4DE;--border:rgba(0,0,0,0.08);--border2:rgba(0,0,0,0.15);--text:#1A1A1A;--muted:#6B6B6B;--muted2:#4A4A4A;--green:#059669;--green-dim:rgba(5,150,105,0.1);--green-glow:rgba(5,150,105,0.2);--red:#DC2626;--red-dim:rgba(220,38,38,0.1);--blue:#2563EB;--blue-dim:rgba(37,99,235,0.1);--amber:#D97706;--amber-dim:rgba(217,119,6,0.1);--purple:#7C3AED;--purple-dim:rgba(124,58,237,0.1);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;transition:background 0.3s,color 0.3s;}
+::-webkit-scrollbar{width:4px;}::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:4px;}
+header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 24px;height:56px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-0.02em;text-decoration:none;color:var(--text);}
+.logo-z{color:var(--green);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.theme-btn{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--muted);cursor:pointer;}
+.disc-btn{background:var(--amber-dim);border:1px solid rgba(255,181,71,0.2);border-radius:20px;padding:5px 12px;font-size:11px;font-weight:500;color:var(--amber);cursor:pointer;}
+.disc-bar{background:var(--amber-dim);border-bottom:1px solid rgba(255,181,71,0.2);padding:10px 24px;font-size:11px;color:var(--amber);line-height:1.6;display:none;text-align:center;}
+.disc-bar.show{display:block;}
+
+/* TICKER */
+.ticker-wrap{overflow:hidden;background:var(--surface);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:10px 0;}
+.ticker{display:flex;gap:32px;animation:tick 30s linear infinite;width:max-content;}
+@keyframes tick{from{transform:translateX(0);}to{transform:translateX(-50%);}}
+.tick-item{font-family:'Syne',sans-serif;font-size:13px;font-weight:600;white-space:nowrap;padding:0 8px;}
+.tick-up{color:var(--green);}.tick-down{color:var(--red);}
+
+/* HERO */
+.hero{padding:64px 24px 48px;text-align:center;position:relative;overflow:hidden;max-width:900px;margin:0 auto;}
+.hero::before{content:'';position:absolute;top:-80px;left:50%;transform:translateX(-50%);width:600px;height:400px;background:radial-gradient(ellipse,var(--green-glow) 0%,transparent 65%);pointer-events:none;}
+.eyebrow{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--green);background:var(--green-dim);border:1px solid rgba(0,214,143,0.2);padding:5px 14px;border-radius:20px;margin-bottom:20px;}
+.hero h1{font-family:'Syne',sans-serif;font-size:clamp(32px,6vw,56px);font-weight:800;letter-spacing:-0.03em;line-height:1.1;margin-bottom:16px;}
+.hero h1 .acc{color:var(--green);}
+.hero p{font-size:16px;color:var(--muted2);max-width:520px;margin:0 auto 32px;line-height:1.7;}
+.hero-ctas{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:40px;}
+.cta-p{display:inline-block;padding:14px 32px;background:var(--green);color:#070B14;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:15px;font-weight:700;text-decoration:none;transition:all 0.2s;}
+.cta-p:hover{filter:brightness(1.1);transform:translateY(-2px);box-shadow:0 8px 24px var(--green-glow);}
+.cta-s{display:inline-block;padding:14px 32px;background:transparent;color:var(--muted2);border:1px solid var(--border2);border-radius:var(--radius-sm);font-family:'Inter',sans-serif;font-size:15px;font-weight:500;text-decoration:none;transition:all 0.2s;}
+.cta-s:hover{color:var(--text);border-color:var(--green);}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;max-width:440px;margin:0 auto;}
+.hs{padding:16px;border-right:1px solid var(--border);text-align:center;}.hs:last-child{border-right:none;}
+.hs-v{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--green);display:block;}
+.hs-l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;}
+
+/* SECTIONS */
+.section{padding:72px 24px;}
+.section-dark{background:var(--surface);}
+.section-inner{max-width:900px;margin:0 auto;}
+.section-eyebrow{font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--green);margin-bottom:12px;text-align:center;}
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(24px,4vw,40px);font-weight:800;letter-spacing:-0.02em;line-height:1.2;text-align:center;margin-bottom:48px;}
+
+/* PAIN */
+.pain-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+.pain-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:all 0.2s;}
+.pain-card:hover{border-color:var(--red);transform:translateY(-2px);}
+.pain-icon{font-size:32px;margin-bottom:12px;}
+.pain-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:8px;}
+.pain-desc{font-size:13px;color:var(--muted);line-height:1.6;}
+
+/* FEATURES */
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;}
+.feat-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;transition:all 0.2s;}
+.feat-card:hover{border-color:var(--green);transform:translateY(-2px);}
+.feat-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;margin-bottom:14px;font-size:22px;}
+.feat-title{font-size:15px;font-weight:600;color:var(--text);margin-bottom:8px;}
+.feat-desc{font-size:13px;color:var(--muted);line-height:1.6;}
+
+/* STEPS */
+.steps{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;}
+.step{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;}
+.step-n{font-family:'Syne',sans-serif;font-size:36px;font-weight:800;color:var(--green);opacity:0.3;margin-bottom:12px;line-height:1;}
+.step-t{font-size:15px;font-weight:600;color:var(--text);margin-bottom:8px;}
+.step-d{font-size:13px;color:var(--muted);line-height:1.6;}
+.step-arr{font-size:28px;color:var(--muted);padding-top:44px;flex-shrink:0;}
+
+/* BROKERS */
+.broker-grid{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px;}
+.broker-badge{background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:8px 18px;font-size:13px;font-weight:500;color:var(--muted2);transition:all 0.2s;}
+.broker-badge:hover{border-color:var(--green);color:var(--green);}
+
+/* MARKETS */
+.mkt-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.mkt-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:24px;text-align:center;transition:all 0.2s;}
+.mkt-card:hover{border-color:var(--green);transform:translateY(-2px);}
+.mkt-icon{font-size:36px;margin-bottom:10px;}
+.mkt-name{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;margin-bottom:4px;}
+.mkt-desc{font-size:11px;color:var(--muted);}
+
+/* PRICING */
+.pricing-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:580px;margin:0 auto 16px;}
+.price-card{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:28px;position:relative;}
+.price-card-feat{border-color:var(--green);background:linear-gradient(135deg,var(--surface2) 0%,rgba(0,214,143,0.05) 100%);}
+.price-pop{position:absolute;top:-13px;left:50%;transform:translateX(-50%);background:var(--green);color:#070B14;font-size:11px;font-weight:700;padding:3px 16px;border-radius:20px;white-space:nowrap;}
+.price-tier{font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-bottom:8px;}
+.price-val{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;color:var(--green);line-height:1;margin-bottom:4px;}
+.price-per{font-size:11px;color:var(--muted);margin-bottom:20px;}
+.price-feats{list-style:none;margin-bottom:20px;}
+.price-feats li{font-size:13px;color:var(--muted2);padding:7px 0;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;}
+.price-feats li::before{content:'✓';color:var(--green);font-size:11px;flex-shrink:0;}
+.price-feats li:last-child{border-bottom:none;}
+.price-btn-p{display:block;padding:13px;background:var(--green);color:#070B14;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:700;text-align:center;text-decoration:none;cursor:pointer;border:none;width:100%;transition:all 0.2s;}
+.price-btn-p:hover{filter:brightness(1.1);}
+.price-btn-o{display:block;padding:13px;background:transparent;color:var(--muted2);border:1px solid var(--border2);border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;width:100%;transition:all 0.2s;}
+.price-btn-o:hover{border-color:var(--green);color:var(--green);}
+
+/* APP */
+.main{max-width:900px;margin:0 auto;padding:0 20px 80px;}
+.tabs{display:flex;gap:3px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:4px;margin-bottom:24px;}
+.tab{flex:1;padding:9px 4px;border:none;background:transparent;color:var(--muted);font-family:'Inter',sans-serif;font-size:12px;font-weight:500;cursor:pointer;border-radius:var(--radius-sm);transition:all 0.2s;text-align:center;}
+.tab.active{background:var(--surface3);color:var(--text);font-weight:600;}
+.panel{display:none;}.panel.active{display:block;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;margin-bottom:14px;}
+.ct{font-size:13px;font-weight:600;color:var(--text);margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid var(--border);}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:10px;}
+.f{display:flex;flex-direction:column;gap:4px;}
+.f label{font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);}
+.f input,.f select,.f textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--text);font-family:'Inter',sans-serif;font-size:13px;padding:9px 12px;outline:none;transition:all 0.2s;width:100%;}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-dim);}
+.f select option{background:var(--surface2);}
+.f textarea{min-height:60px;resize:vertical;}
+.egrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+.eb{padding:9px 4px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2);color:var(--muted);cursor:pointer;text-align:center;font-family:'Inter',sans-serif;font-size:11px;transition:all 0.2s;}
+.eb.act{border-color:var(--blue);background:var(--blue-dim);color:var(--blue);}
+.ei{font-size:18px;display:block;margin-bottom:2px;}
+.btn-p{width:100%;padding:13px;background:var(--green);color:#070B14;border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all 0.2s;}
+.btn-p:hover{filter:brightness(1.1);transform:translateY(-1px);box-shadow:0 6px 20px var(--green-glow);}
+.btn-p:disabled{opacity:0.4;cursor:not-allowed;transform:none;}
+.btn-s{padding:10px 20px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);color:var(--muted2);font-family:'Inter',sans-serif;font-size:13px;cursor:pointer;transition:all 0.2s;}
+.btn-s:hover{border-color:var(--border2);color:var(--text);}
+.btn-d{background:var(--red-dim);color:var(--red);border:1px solid rgba(255,77,106,0.2);border-radius:var(--radius-sm);padding:4px 10px;font-size:11px;cursor:pointer;}
+.tr{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;}
+.tsym{font-weight:600;font-size:14px;font-family:'Syne',sans-serif;}
+.tmeta{font-size:11px;color:var(--muted);margin-top:2px;}
+.mb{font-size:10px;padding:2px 8px;border-radius:20px;background:var(--blue-dim);color:var(--blue);font-weight:500;}
+.mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:14px;}
+.m{background:var(--surface2);border-radius:var(--radius-sm);padding:12px;text-align:center;}
+.mv{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;display:block;}
+.ml{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;}
+.dz{border:2px dashed var(--border2);border-radius:var(--radius);padding:32px 20px;text-align:center;cursor:pointer;transition:all 0.2s;}
+.dz:hover,.dz.drag{border-color:var(--green);background:var(--green-dim);}
+.di{font-size:32px;margin-bottom:10px;}.dt{font-size:14px;font-weight:600;color:var(--text);margin-bottom:4px;}.ds{font-size:12px;color:var(--muted);}
+.load{text-align:center;padding:40px 16px;}
+.dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px;}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--green);animation:blink 1.2s ease infinite;}
+.dot:nth-child(2){animation-delay:0.2s;}.dot:nth-child(3){animation-delay:0.4s;}
+@keyframes blink{0%,80%,100%{opacity:0.2;transform:scale(0.7);}40%{opacity:1;transform:scale(1);}}
+.ib{background:var(--green-dim);border:1px solid rgba(0,214,143,0.2);border-radius:var(--radius-sm);padding:12px 14px;font-size:12px;color:var(--green);line-height:1.6;margin-bottom:12px;}
+.wb{background:var(--amber-dim);border:1px solid rgba(255,181,71,0.2);border-radius:var(--radius-sm);padding:12px 14px;font-size:11px;color:var(--amber);line-height:1.6;margin-top:10px;}
+.ac{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:32px;text-align:center;}
+.pw{background:var(--surface);border:1px solid rgba(0,214,143,0.2);border-radius:var(--radius);padding:36px 24px;text-align:center;}
+.pw-p{font-family:'Syne',sans-serif;font-size:48px;font-weight:800;color:var(--green);line-height:1;}
+.pw-pe{font-size:12px;color:var(--muted);margin-bottom:20px;}
+.pw-f{list-style:none;max-width:280px;margin:0 auto 24px;text-align:left;}
+.pw-f li{padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted2);display:flex;align-items:center;gap:8px;}
+.pw-f li::before{content:'✦';color:var(--green);font-size:10px;flex-shrink:0;}
+.pw-f li:last-child{border-bottom:none;}
+.btn-u{display:inline-block;padding:13px 40px;background:var(--green);color:#070B14;border:none;border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:16px;font-weight:700;cursor:pointer;text-decoration:none;transition:all 0.2s;}
+.btn-u:hover{filter:brightness(1.1);transform:translateY(-2px);}
+.empty{text-align:center;padding:40px 16px;color:var(--muted);}
+.vtbl{width:100%;border-collapse:collapse;font-size:12px;}
+.vtbl th{text-align:left;font-size:10px;font-weight:600;letter-spacing:0.07em;text-transform:uppercase;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border);}
+.vtbl td{padding:8px 10px;border-bottom:1px solid var(--border);}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--green);color:#070B14;padding:12px 24px;border-radius:20px;font-size:13px;font-weight:600;z-index:999;transition:transform 0.3s ease;pointer-events:none;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+
+/* REPORT */
+.rh{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:14px;}
+.rb{background:linear-gradient(135deg,#0a1628 0%,#0d1f3c 100%);padding:32px;border-bottom:1px solid var(--border);position:relative;overflow:hidden;}
+.rb::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,var(--green-glow) 0%,transparent 65%);}
+.rbrand{font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:var(--green);margin-bottom:6px;}
+.rtitle{font-family:'Syne',sans-serif;font-size:26px;font-weight:800;letter-spacing:-0.02em;margin-bottom:4px;}
+.rdate{font-size:12px;color:var(--muted);}
+.kg{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px;padding:20px;}
+.kp{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;}
+.kl{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px;}
+.kv{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;line-height:1;}
+.ab{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;margin-bottom:10px;}
+.ah{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.at{font-size:13px;font-weight:600;}
+.ab-body{font-size:13px;color:var(--muted2);line-height:1.7;}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+.chip{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;}
+.cg{background:var(--green-dim);color:var(--green);}.cr{background:var(--red-dim);color:var(--red);}
+.ss{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:14px;}
+.sbig{font-family:'Syne',sans-serif;font-size:56px;font-weight:800;line-height:1;}
+.sgr{font-family:'Syne',sans-serif;font-size:24px;font-weight:700;}
+.sbr{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-width:180px;}
+.si{background:var(--surface2);border-radius:6px;padding:8px 10px;}
+.sil{font-size:10px;color:var(--muted);margin-bottom:2px;}
+.siv{font-size:17px;font-weight:600;font-family:'Syne',sans-serif;}
+
+/* ACTION BUTTONS */
+.action-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;}
+.btn-pdf{padding:13px;background:var(--purple-dim);color:var(--purple);border:1px solid rgba(167,139,250,0.3);border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;text-align:center;}
+.btn-pdf:hover{background:var(--purple);color:#070B14;}
+.btn-x{padding:13px;background:var(--surface2);color:var(--text);border:1px solid var(--border2);border-radius:var(--radius-sm);font-family:'Syne',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;text-align:center;}
+.btn-x:hover{background:var(--text);color:var(--bg);}
+
+/* FOOTER */
+footer{background:var(--surface);border-top:1px solid var(--border);padding:32px 24px;text-align:center;}
+.footer-logo{font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px;}
+.footer-tag{font-size:13px;color:var(--muted);margin-bottom:16px;}
+.footer-links{display:flex;gap:20px;justify-content:center;flex-wrap:wrap;font-size:12px;color:var(--muted);}
+.footer-disc{font-size:11px;color:var(--muted);max-width:600px;margin:16px auto 0;line-height:1.6;}
+
+@media(max-width:600px){.hero{padding:40px 16px 32px;}.main{padding:0 12px 60px;}.card{padding:14px;}.fg{grid-template-columns:1fr 1fr;}.egrid{grid-template-columns:repeat(4,1fr);}.ss{flex-direction:column;text-align:center;}.mkt-grid{grid-template-columns:repeat(2,1fr);}.pricing-grid{grid-template-columns:1fr;}.steps{flex-direction:column;}.step-arr{display:none;}.action-btns{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<header>
+  <a class="logo" href="#"><span class="logo-z">Z</span>elta</a>
+  <div class="header-right">
+    <button class="theme-btn" onclick="toggleTheme()" id="tbtn">☀ Light</button>
+    <button class="disc-btn" onclick="toggleDisc()">⚠ Disclaimer</button>
+  </div>
+</header>
+
+<div class="disc-bar" id="disc">
+  <strong>Important:</strong> Zelta is a personal trading journal and analytics tool for self-reflection only. It does not provide investment advice, buy/sell recommendations, or financial guidance of any kind. We are not SEBI registered advisors. All analysis is based solely on your own data. Past patterns do not predict future results. Please consult a qualified financial advisor before making any investment decisions.
+</div>
+
+<!-- TICKER -->
+<div class="ticker-wrap">
+  <div class="ticker">
+    <span class="tick-item tick-up">RELIANCE +2.4%</span><span class="tick-item tick-down">NIFTY -0.8%</span><span class="tick-item tick-up">BTC +5.2%</span><span class="tick-item tick-down">BANKNIFTY -1.1%</span><span class="tick-item tick-up">INFY +1.8%</span><span class="tick-item tick-up">ETH +3.3%</span><span class="tick-item tick-down">USDINR -0.2%</span><span class="tick-item tick-up">TCS +0.9%</span><span class="tick-item tick-down">SENSEX -0.5%</span><span class="tick-item tick-up">GOLD +1.2%</span><span class="tick-item tick-up">RELIANCE +2.4%</span><span class="tick-item tick-down">NIFTY -0.8%</span><span class="tick-item tick-up">BTC +5.2%</span><span class="tick-item tick-down">BANKNIFTY -1.1%</span><span class="tick-item tick-up">INFY +1.8%</span><span class="tick-item tick-up">ETH +3.3%</span><span class="tick-item tick-down">USDINR -0.2%</span><span class="tick-item tick-up">TCS +0.9%</span>
+  </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="eyebrow">✦ AI-Powered Trading Intelligence</div>
+  <h1>Your trading <span class="acc">blind spots.</span><br>Exposed.</h1>
+  <p>Stop repeating the same mistakes. Upload your trades and get a deep AI analysis of every pattern, emotion, and habit costing you money.</p>
+  <div class="hero-ctas">
+    <a href="#app" class="cta-p">Start Free Analysis ↓</a>
+    <a href="#how" class="cta-s">See how it works</a>
+  </div>
+  <div class="hstats">
+    <div class="hs"><span class="hs-v">2 ways</span><span class="hs-l">to upload</span></div>
+    <div class="hs"><span class="hs-v">15+</span><span class="hs-l">metrics</span></div>
+    <div class="hs"><span class="hs-v">3 free</span><span class="hs-l">analyses</span></div>
+  </div>
+</div>
+
+<!-- PAIN POINTS -->
+<div class="section section-dark" id="how">
+  <div class="section-inner">
+    <div class="section-eyebrow">The Problem</div>
+    <h2 class="section-title">90% of traders lose money.<br>Not because of the market.<br><span class="acc">Because of themselves.</span></h2>
+    <div class="pain-grid">
+      <div class="pain-card"><div class="pain-icon">😤</div><div class="pain-title">Revenge trading after losses</div><div class="pain-desc">One bad trade leads to three more. You know it. But you keep doing it anyway.</div></div>
+      <div class="pain-card"><div class="pain-icon">📉</div><div class="pain-title">Moving stop losses</div><div class="pain-desc">Just this once. Every time. Small losses become account-destroying losses.</div></div>
+      <div class="pain-card"><div class="pain-icon">🔄</div><div class="pain-title">Repeating the same mistakes</div><div class="pain-desc">You journal. You promise to change. Next week — same patterns. Nothing changes.</div></div>
+      <div class="pain-card"><div class="pain-icon">🤷</div><div class="pain-title">Can't see why you lose</div><div class="pain-desc">You stare at your P&L but can't find the pattern. The data is there — you just can't read it.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<div class="section">
+  <div class="section-inner">
+    <div class="section-eyebrow">The Solution</div>
+    <h2 class="section-title">Zelta reads your trades.<br>Finds your <span class="acc">exact patterns.</span><br>Tells you what to fix.</h2>
+    <div class="feat-grid">
+      <div class="feat-card"><div class="feat-icon" style="background:var(--green-dim)">🎯</div><div class="feat-title">Top 3 Mistake Finder</div><div class="feat-desc">AI identifies the exact 3 patterns costing you money — specific to YOUR trades, not generic advice.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:var(--blue-dim)">📊</div><div class="feat-title">15+ Performance Metrics</div><div class="feat-desc">Win rate, profit factor, avg win vs loss, psychology score, risk score, discipline score and more.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:var(--purple-dim)">🧠</div><div class="feat-title">Emotion & Psychology Analysis</div><div class="feat-desc">See exactly how fear, FOMO, and greed affect your P&L. Correlates emotions with outcomes.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:var(--amber-dim)">📄</div><div class="feat-title">Branded PDF Report</div><div class="feat-desc">Download a beautiful, fully branded PDF of your analysis. Share it. Print it. Keep it.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:var(--red-dim)">⚡</div><div class="feat-title">Instant Action Plan</div><div class="feat-desc">Not just what's wrong — exactly what to do tomorrow and 3 habits to build this week.</div></div>
+      <div class="feat-card"><div class="feat-icon" style="background:var(--green-dim)">📤</div><div class="feat-title">Share Your Score on X</div><div class="feat-desc">One tap to share your trader score on X. Show your progress. Inspire other traders.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- HOW IT WORKS -->
+<div class="section section-dark">
+  <div class="section-inner">
+    <div class="section-eyebrow">How It Works</div>
+    <h2 class="section-title">3 steps to find your <span class="acc">trading blind spots</span></h2>
+    <div class="steps">
+      <div class="step"><div class="step-n">01</div><div class="step-t">Upload your trades</div><div class="step-d">Fill our simple 6-column template from your broker data, or type trades manually. Works with every broker globally.</div></div>
+      <div class="step-arr">→</div>
+      <div class="step"><div class="step-n">02</div><div class="step-t">AI analyses everything</div><div class="step-d">Our AI reads every trade, emotion, and pattern. Cross-references your data to find your specific repeating mistakes.</div></div>
+      <div class="step-arr">→</div>
+      <div class="step"><div class="step-n">03</div><div class="step-t">Get your blind spot report</div><div class="step-d">Full report with trader score, top 3 mistakes, action plan, and 3 habits to build. Download as PDF or share on X.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- BROKERS -->
+<div class="section" style="padding:48px 24px;">
+  <div class="section-inner" style="text-align:center;">
+    <div class="section-eyebrow">Works With Every Broker</div>
+    <div class="broker-grid">
+      <div class="broker-badge">Zerodha</div><div class="broker-badge">Upstox</div><div class="broker-badge">Angel One</div><div class="broker-badge">Groww</div><div class="broker-badge">Dhan</div><div class="broker-badge">5Paisa</div><div class="broker-badge">Binance</div><div class="broker-badge">Coinbase</div><div class="broker-badge">MT4 / MT5</div><div class="broker-badge">+ Any broker</div>
+    </div>
+  </div>
+</div>
+
+<!-- MARKETS -->
+<div class="section section-dark" style="padding:48px 24px;">
+  <div class="section-inner">
+    <div class="section-eyebrow">All Markets</div>
+    <h2 class="section-title" style="margin-bottom:32px;">One tool for every <span class="acc">market you trade</span></h2>
+    <div class="mkt-grid">
+      <div class="mkt-card"><div class="mkt-icon">📈</div><div class="mkt-name">Stocks</div><div class="mkt-desc">NSE, BSE, NYSE, NASDAQ</div></div>
+      <div class="mkt-card"><div class="mkt-icon">⚡</div><div class="mkt-name">F&amp;O</div><div class="mkt-desc">Nifty, BankNifty, Options</div></div>
+      <div class="mkt-card"><div class="mkt-icon">₿</div><div class="mkt-name">Crypto</div><div class="mkt-desc">BTC, ETH, Altcoins</div></div>
+      <div class="mkt-card"><div class="mkt-icon">💱</div><div class="mkt-name">Forex</div><div class="mkt-desc">USDINR, EURUSD, all pairs</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- PRICING -->
+<div class="section" id="pricing">
+  <div class="section-inner" style="text-align:center;">
+    <div class="section-eyebrow">Simple Pricing</div>
+    <h2 class="section-title">Less than one <span class="acc">bad trade</span></h2>
+    <div class="pricing-grid">
+      <div class="price-card">
+        <div class="price-tier">Trial</div>
+        <div class="price-val">$1</div>
+        <div class="price-per">one time</div>
+        <ul class="price-feats">
+          <li>3 full AI analyses</li>
+          <li>PDF download</li>
+          <li>Share on X</li>
+          <li>All upload methods</li>
+          <li>Complete reports</li>
+        </ul>
+        <button onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})" class="price-btn-o">Start for $1 ↓</button>
+      </div>
+      <div class="price-card price-card-feat">
+        <div class="price-pop">Most Popular</div>
+        <div class="price-tier">Full Access</div>
+        <div class="price-val">$19</div>
+        <div class="price-per">one time · unlimited forever</div>
+        <ul class="price-feats">
+          <li>Unlimited AI analyses</li>
+          <li>PDF download</li>
+          <li>Share on X</li>
+          <li>All markets supported</li>
+          <li>Top 3 mistake finder</li>
+          <li>Psychology scoring</li>
+          <li>Priority support</li>
+        </ul>
+        <button onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})" class="price-btn-p">Get Full Access ↓</button>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--muted);">No subscription. No monthly fees. Pay once, use forever.</div>
+  </div>
+</div>
+
+<!-- APP SECTION -->
+<div id="app" style="padding-top:20px;background:var(--surface);border-top:1px solid var(--border);">
+  <div class="main">
+    <div style="text-align:center;padding:32px 0 24px;">
+      <div class="eyebrow" style="margin-bottom:12px;">✦ Start Your Analysis</div>
+      <h2 style="font-family:'Syne',sans-serif;font-size:28px;font-weight:800;letter-spacing:-0.02em;margin-bottom:8px;">Find your blind spots <span class="acc">right now</span></h2>
+      <p style="font-size:14px;color:var(--muted2);">Add your trades below. First 3 analyses are free.</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="sw('upload',this)">📥 Upload Trades</button>
+      <button class="tab" onclick="sw('trades',this)">📊 My Trades</button>
+      <button class="tab" onclick="sw('analyser',this)">🧠 AI Analysis</button>
+    </div>
+
+    <!-- UPLOAD -->
+    <div class="panel active" id="panel-upload">
+      <!-- UPLOAD METHOD SELECTOR -->
+      <div class="card">
+        <div class="ct">Choose upload method</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:0;">
+          <div id="opt-tmpl" class="feat-card" style="cursor:pointer;border-color:var(--green);background:var(--green-dim);" onclick="selMode('tmpl')">
+            <div class="feat-icon" style="background:var(--green-dim);font-size:24px;">📊</div>
+            <div class="feat-title">Zelta Template</div>
+            <div class="feat-desc">Download our 6-column Excel. Fill from your broker. Upload. Most accurate.</div>
+          </div>
+          <div id="opt-man" class="feat-card" style="cursor:pointer;" onclick="selMode('man')">
+            <div class="feat-icon" style="background:var(--blue-dim);font-size:24px;">✏️</div>
+            <div class="feat-title">Manual Entry</div>
+            <div class="feat-desc">Type your trades directly. Best for 1-10 trades.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TEMPLATE UPLOAD -->
+      <div id="sec-tmpl">
+        <div class="card">
+          <div class="ct">📊 Zelta Template Upload</div>
+          <div class="ib">Step 1 — Download our template. Step 2 — Fill it from your broker data. Step 3 — Upload here.</div>
+          <button class="btn-s" style="width:100%;margin-bottom:14px;" onclick="dlTmpl()">⬇ Download Zelta Template (CSV)</button>
+          <div class="dz" id="csv-dz" ondragover="event.preventDefault();this.classList.add('drag')" ondragleave="this.classList.remove('drag')" ondrop="csvDrop(event)" onclick="document.getElementById('csv-in').click()">
+            <div class="di">📂</div>
+            <div class="dt">Click here to upload your filled template</div>
+            <div class="ds">Supports .csv and .xlsx — drag and drop or click</div>
+          </div>
+          <div id="csv-res" style="display:none;margin-top:12px;"></div>
+        </div>
+        <div class="card">
+          <div class="ct">How to export from your broker</div>
+          <div style="font-size:12px;color:var(--muted2);line-height:2.2;">
+            <strong style="color:var(--text)">Zerodha:</strong> console.zerodha.com → Reports → Tradebook → Download CSV<br>
+            <strong style="color:var(--text)">Upstox:</strong> Reports → Trade History → Export CSV<br>
+            <strong style="color:var(--text)">Angel One:</strong> Reports → Trade Book → Download<br>
+            <strong style="color:var(--text)">Groww:</strong> Reports → Trade History → Export<br>
+            <strong style="color:var(--text)">Others:</strong> Look for Trade History → Export as CSV
+          </div>
+        </div>
+      </div>
+
+      <!-- MANUAL ENTRY -->
+      <div id="sec-man" style="display:none;">
+        <div class="card">
+          <div class="ct">✏️ Add trade manually</div>
+          <div class="fg">
+            <div class="f"><label>Market</label><select id="mm"><option>Stock</option><option>F&amp;O</option><option>Crypto</option><option>Forex</option></select></div>
+            <div class="f"><label>Symbol *</label><input id="ms" placeholder="RELIANCE, BTC, NIFTY"></div>
+            <div class="f"><label>Date</label><input type="date" id="md"></div>
+            <div class="f"><label>Direction</label><select id="mdir"><option>Long (Buy)</option><option>Short (Sell)</option></select></div>
+            <div class="f"><label>Entry Price *</label><input type="number" id="men" placeholder="0.00" step="0.01"></div>
+            <div class="f"><label>Exit Price *</label><input type="number" id="mex" placeholder="0.00" step="0.01"></div>
+            <div class="f"><label>Quantity</label><input type="number" id="mq" placeholder="1"></div>
+            <div class="f"><label>Stop Loss</label><input type="number" id="msl" placeholder="0.00" step="0.01"></div>
+          </div>
+          <div class="fg" style="grid-template-columns:1fr 1fr">
+            <div class="f"><label>Strategy</label><select id="mst"><option>Breakout</option><option>Reversal</option><option>Trend Following</option><option>Support/Resistance</option><option>MA Crossover</option><option>RSI Divergence</option><option>News Based</option><option>Other</option></select></div>
+            <div class="f"><label>Duration</label><select id="mdu"><option>Scalp</option><option>Intraday</option><option>Swing</option><option>Positional</option></select></div>
+          </div>
+          <div class="f" style="margin-bottom:14px;"><label>Why did you enter?</label><textarea id="mr" placeholder="What signal or setup triggered this trade?"></textarea></div>
+          <div style="margin-bottom:14px;">
+            <div class="f" style="margin-bottom:8px;"><label>Emotion during trade</label></div>
+            <div class="egrid">
+              <button class="eb" onclick="setEmo(this,'Confident')"><span class="ei">💪</span>Confident</button>
+              <button class="eb" onclick="setEmo(this,'Calm')"><span class="ei">😌</span>Calm</button>
+              <button class="eb act" onclick="setEmo(this,'Neutral')"><span class="ei">😐</span>Neutral</button>
+              <button class="eb" onclick="setEmo(this,'Fearful')"><span class="ei">😰</span>Fearful</button>
+              <button class="eb" onclick="setEmo(this,'FOMO')"><span class="ei">😤</span>FOMO</button>
+              <button class="eb" onclick="setEmo(this,'Greedy')"><span class="ei">🤑</span>Greedy</button>
+              <button class="eb" onclick="setEmo(this,'Frustrated')"><span class="ei">😠</span>Frustrated</button>
+              <button class="eb" onclick="setEmo(this,'Revenge')"><span class="ei">🔥</span>Revenge</button>
+            </div>
+          </div>
+          <button class="btn-p" onclick="addMan()">+ Add this trade</button>
+        </div>
+        <div class="card" style="background:var(--green-dim);border-color:rgba(0,214,143,0.2);">
+          <div style="font-size:13px;color:var(--green);font-weight:500;margin-bottom:8px;">✓ Trades added so far: <span id="trade-count-badge">0</span></div>
+          <div style="font-size:12px;color:var(--green);opacity:0.8;">When done adding trades → go to AI Analysis tab to generate your report</div>
+          <button onclick="sw('analyser',document.querySelectorAll('.tab')[2])" class="btn-p" style="margin-top:12px;background:var(--green);">Generate AI Analysis →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRADES -->
+    <div class="panel" id="panel-trades"><div id="trades-c"></div></div>
+
+    <!-- ANALYSER -->
+    <div class="panel" id="panel-analyser"><div id="anal-c"></div></div>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo"><span style="color:var(--green)">Z</span>elta</div>
+  <div class="footer-tag">Your trading blind spots. Exposed.</div>
+  <div class="footer-links">
+    <span>Stocks · F&amp;O · Crypto · Forex</span>
+    <span>·</span>
+    <span>Works with all brokers</span>
+    <span>·</span>
+    <span>Powered by AI</span>
+  </div>
+  <div class="footer-disc">Zelta is a personal trading journal for self-reflection only. Not investment advice. Not SEBI registered. All analysis is based on your own data. Consult a qualified financial advisor before making investment decisions.</div>
+</footer>
+
+<!-- HIDDEN INPUTS -->
+<input type="file" id="csv-in" accept=".csv,.xlsx,.xls" style="display:none" onchange="csvFile(event)">
+
+<script>
+const GUMROAD='YOUR_GUMROAD_LINK_HERE';
+const FREE_LIMIT=3;
+let trades=[],rptCnt=0,apiKey='',emo='Neutral',mode='tmpl';
+let currentReport=null;
+
+// TOAST
+function toast(msg,dur=2500){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),dur);}
+
+// THEME
+function toggleTheme(){const d=document.documentElement;const l=d.getAttribute('data-theme')==='light';d.setAttribute('data-theme',l?'':'light');document.getElementById('tbtn').textContent=l?'☀ Light':'🌙 Dark';}
+function toggleDisc(){document.getElementById('disc').classList.toggle('show');}
+
+// TABS
+function sw(n,btn){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('panel-'+n).classList.add('active');
+  if(n==='trades') rTrades();
+  if(n==='analyser') rAnal();
+}
+
+// UPLOAD MODE
+function selMode(m){
+  mode=m;
+  document.getElementById('opt-tmpl').style.borderColor=m==='tmpl'?'var(--green)':'var(--border)';
+  document.getElementById('opt-tmpl').style.background=m==='tmpl'?'var(--green-dim)':'var(--surface2)';
+  document.getElementById('opt-man').style.borderColor=m==='man'?'var(--green)':'var(--border)';
+  document.getElementById('opt-man').style.background=m==='man'?'var(--green-dim)':'var(--surface2)';
+  document.getElementById('sec-tmpl').style.display=m==='tmpl'?'block':'none';
+  document.getElementById('sec-man').style.display=m==='man'?'block':'none';
+}
+document.getElementById('md').value=new Date().toISOString().split('T')[0];
+
+// TEMPLATE DOWNLOAD
+function dlTmpl(){
+  const csv='Date,Symbol,Buy_Sell,Quantity,Entry_Price,Exit_Price,Emotion,Strategy\n15-Jan-2025,RELIANCE,BUY,10,2450.50,2510.00,Confident,Breakout\n16-Jan-2025,NIFTY,SELL,50,22100,21950,Neutral,Trend Following\n17-Jan-2025,BTC,BUY,0.1,4250000,4380000,FOMO,Breakout\n';
+  const b=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);
+  a.download='Zelta_Trade_Template.csv';
+  a.style.display='none';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  toast('✓ Template downloaded!');
+}
+
+// CSV UPLOAD
+function csvDrop(e){e.preventDefault();document.getElementById('csv-dz').classList.remove('drag');const f=e.dataTransfer.files[0];if(f)procCSV(f);}
+function csvFile(e){const f=e.target.files[0];if(f)procCSV(f);}
+function procCSV(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='csv'){const r=new FileReader();r.onload=e=>parseCSV(e.target.result);r.readAsText(file);}
+  else if(ext==='xlsx'||ext==='xls'){
+    const r=new FileReader();
+    r.onload=e=>{
+      try{
+        const wb=XLSX.read(e.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        const data=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        if(data.length<2){alert('File appears empty');return;}
+        const h=data[0].map(x=>String(x).trim());
+        const rows=data.slice(1).map(row=>{const o={};h.forEach((hd,i)=>o[hd]=String(row[i]||'').trim());return o;}).filter(r=>Object.values(r).some(v=>v));
+        impRows(h,rows);
+      }catch(err){alert('Could not read Excel file. Please save as CSV.');}
+    };
+    r.readAsArrayBuffer(file);
+  } else {alert('Please upload a .csv or .xlsx file');}
+}
+function parseCSV(txt){
+  const lines=txt.trim().split('\n').filter(l=>l.trim());
+  if(lines.length<2){alert('File appears empty');return;}
+  const h=lines[0].split(',').map(x=>x.replace(/"/g,'').trim());
+  const rows=lines.slice(1).map(l=>{const v=l.split(',').map(x=>x.replace(/"/g,'').trim());const o={};h.forEach((hd,i)=>o[hd]=v[i]||'');return o;}).filter(r=>Object.values(r).some(v=>v));
+  impRows(h,rows);
+}
+function impRows(h,rows){
+  const am={symbol:['symbol','scrip','stock','instrument','tradingsymbol','name'],date:['date','trade date','tradedate','order date'],entry:['entry','entry_price','entry price','buy price','avg price','average price','price','buy avg'],exit:['exit','exit_price','exit price','sell price','sell avg','ltp','close'],qty:['qty','quantity','shares','lots','units','volume'],dir:['buy_sell','type','trade type','buy/sell','side','direction','b/s','action']};
+  const mp={};Object.entries(am).forEach(([k,kw])=>{mp[k]=h.find(x=>kw.some(w=>x.toLowerCase().replace(/_/g,' ').includes(w)))||'';});
+  let n=0;
+  rows.forEach(row=>{
+    const s=mp.symbol?row[mp.symbol]:'';
+    const e=parseFloat(mp.entry?row[mp.entry]:'');
+    if(!s||isNaN(e)) return;
+    const x=parseFloat(mp.exit?row[mp.exit]:e)||e;
+    const dr=(mp.dir?row[mp.dir]||'':'').toLowerCase();
+    const dir=dr.includes('sell')||dr.includes('short')||dr==='s'?'Short':'Long';
+    trades.unshift({id:Date.now()+Math.random(),date:mp.date?row[mp.date]||new Date().toISOString().split('T')[0]:new Date().toISOString().split('T')[0],market:'Stock',symbol:s.toUpperCase().trim(),direction:dir,entry:e.toString(),exit:x.toString(),quantity:mp.qty?row[mp.qty]||1:1,stopLoss:'',emotion:'Neutral',strategy:'CSV import',entryReason:'Imported from file'});
+    n++;
+  });
+  const res=document.getElementById('csv-res');res.style.display='block';
+  if(n>0){
+    res.innerHTML=`<div style="color:var(--green);font-size:13px;padding:12px;background:var(--green-dim);border-radius:8px;">✓ ${n} trades imported successfully! Go to AI Analysis to generate your report.</div>`;
+    toast(`✓ ${n} trades imported!`);
+    updateBadge();
+  } else {
+    res.innerHTML=`<div style="color:var(--red);font-size:13px;padding:12px;background:var(--red-dim);border-radius:8px;">No trades found. Make sure your file has Symbol and Entry Price columns filled.</div>`;
+  }
+}
+
+// MANUAL ENTRY
+function setEmo(btn,val){document.querySelectorAll('.eb').forEach(b=>b.classList.remove('act'));btn.classList.add('act');emo=val;}
+function addMan(){
+  const s=document.getElementById('ms').value.trim().toUpperCase();
+  const en=document.getElementById('men').value;
+  const ex=document.getElementById('mex').value;
+  if(!s){alert('Please enter a symbol');return;}
+  if(!en){alert('Please enter entry price');return;}
+  if(!ex){alert('Please enter exit price');return;}
+  trades.unshift({id:Date.now(),date:document.getElementById('md').value||new Date().toISOString().split('T')[0],market:document.getElementById('mm').value,symbol:s,direction:document.getElementById('mdir').value.includes('Long')?'Long':'Short',entry:en,exit:ex,quantity:document.getElementById('mq').value||1,stopLoss:document.getElementById('msl').value,strategy:document.getElementById('mst').value,duration:document.getElementById('mdu').value,entryReason:document.getElementById('mr').value,emotion:emo});
+  // Reset form but STAY on same tab
+  document.getElementById('ms').value='';
+  document.getElementById('men').value='';
+  document.getElementById('mex').value='';
+  document.getElementById('mq').value='';
+  document.getElementById('msl').value='';
+  document.getElementById('mr').value='';
+  emo='Neutral';
+  document.querySelectorAll('.eb').forEach(b=>b.classList.remove('act'));
+  document.querySelectorAll('.eb')[2].classList.add('act');
+  updateBadge();
+  toast(`✓ ${s} trade added! Total: ${trades.length} trade${trades.length>1?'s':''}`);
+}
+function updateBadge(){document.getElementById('trade-count-badge').textContent=trades.length;}
+
+// HELPERS
+function pnl(t){const e=parseFloat(t.entry),x=parseFloat(t.exit),q=parseFloat(t.quantity)||1;return(isNaN(e)||isNaN(x))?0:t.direction==='Long'?(x-e)*q:(e-x)*q;}
+function fmt(n){return isNaN(n)?'—':(n>=0?'+':'')+parseFloat(n).toFixed(2);}
+
+// TRADES TAB
+function rTrades(){
+  const c=document.getElementById('trades-c');
+  if(!trades.length){c.innerHTML='<div class="empty"><div style="font-size:36px;margin-bottom:10px">📋</div><div style="font-size:15px;font-weight:600;color:var(--muted2);margin-bottom:6px">No trades yet</div><div style="font-size:13px">Fill the Zelta template or add trades manually</div></div>';return;}
+  const tp=trades.reduce((s,t)=>s+pnl(t),0);const ws=trades.filter(t=>pnl(t)>0);const wr=trades.length?((ws.length/trades.length)*100).toFixed(1):0;
+  c.innerHTML=`<div class="mg"><div class="m"><span class="mv" style="color:${tp>=0?'var(--green)':'var(--red)'}">${fmt(tp)}</span><span class="ml">Total P&L</span></div><div class="m"><span class="mv" style="color:var(--blue)">${wr}%</span><span class="ml">Win Rate</span></div><div class="m"><span class="mv">${trades.length}</span><span class="ml">Trades</span></div><div class="m"><span class="mv" style="color:var(--green)">${ws.length}</span><span class="ml">Wins</span></div></div>`+
+  trades.map(t=>{const p=pnl(t);return`<div class="tr"><div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span class="tsym">${t.symbol}</span><span class="mb">${t.market}</span><span style="font-size:11px;color:${t.direction==='Long'?'var(--green)':'var(--red)'}">${t.direction}</span></div><div class="tmeta">${t.date} · ${t.strategy||'—'} · ${t.emotion}</div></div><div style="display:flex;align-items:center;gap:10px"><div style="text-align:right"><div style="font-weight:600;font-size:14px;color:${p>=0?'var(--green)':'var(--red)'}">${fmt(p)}</div></div><button class="btn-d" onclick="trades=trades.filter(x=>x.id!==${t.id});rTrades();updateBadge()">✕</button></div></div>`;}).join('');
+}
+
+// API KEY
+function showKey(){
+  document.getElementById('anal-c').innerHTML=`<div class="ac"><div style="font-size:40px;margin-bottom:14px">🔑</div><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px">Enter your free API key</div><div style="font-size:13px;color:var(--muted2);line-height:1.7;max-width:400px;margin:0 auto 20px">Get a completely free API key from <a href="https://console.groq.com" target="_blank" style="color:var(--green)">console.groq.com</a> — sign up with Google, create key, paste below.<br><br>Key starts with <strong style="color:var(--green)">gsk_...</strong></div><div class="f" style="max-width:400px;margin:0 auto 12px"><label>Your Groq API key</label><input type="password" id="api-in" placeholder="gsk_..."></div><button onclick="saveKey()" class="btn-p" style="max-width:280px;margin:0 auto;display:block">Save &amp; generate ↗</button><div style="font-size:11px;color:var(--muted);margin-top:10px">Stored in memory only. Never shared with anyone.</div></div>`;
+}
+function saveKey(){
+  const k=document.getElementById('api-in')?.value?.trim();
+  if(!k||k.length<10){alert('Please enter a valid Groq API key');return;}
+  apiKey=k;
+  genAnal();
+}
+
+// ANALYSER
+function rAnal(){
+  const c=document.getElementById('anal-c');
+  if(!trades.length){c.innerHTML='<div class="empty"><div style="font-size:36px;margin-bottom:10px">🧠</div><div style="font-size:15px;font-weight:600;color:var(--muted2);margin-bottom:6px">No trades to analyse</div><div style="font-size:13px">Add trades first using the Upload Trades tab</div></div>';return;}
+  if(rptCnt>=FREE_LIMIT){showPW();return;}
+  c.innerHTML=`<div style="text-align:center;padding:40px 16px"><div style="font-size:48px;margin-bottom:16px">📊</div><div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:8px">${trades.length} trade${trades.length>1?'s':''} ready to analyse</div><div style="font-size:13px;color:var(--muted);margin-bottom:28px">${FREE_LIMIT-rptCnt} free ${FREE_LIMIT-rptCnt===1?'analysis':'analyses'} remaining</div><button onclick="genAnal()" class="btn-p" style="max-width:300px;margin:0 auto;display:block">⚡ Generate AI Analysis</button></div>`;
+}
+
+async function genAnal(){
+  if(rptCnt>=FREE_LIMIT){showPW();return;}
+  if(!apiKey){showKey();return;}
+  const c=document.getElementById('anal-c');
+  c.innerHTML=`<div class="load"><div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div style="font-size:15px;font-weight:600;margin-bottom:6px">Analysing your trades...</div><div style="font-size:12px;color:var(--muted)">Finding your blind spots. This takes 10-20 seconds.</div></div>`;
+  const tp=trades.reduce((s,t)=>s+pnl(t),0);const ws=trades.filter(t=>pnl(t)>0);const ls=trades.filter(t=>pnl(t)<=0);const wr=trades.length?((ws.length/trades.length)*100).toFixed(1):0;const aw=ws.length?(ws.reduce((s,t)=>s+pnl(t),0)/ws.length).toFixed(2):0;const al=ls.length?(ls.reduce((s,t)=>s+Math.abs(pnl(t)),0)/ls.length).toFixed(2):0;const pf=al>0?(aw/al).toFixed(2):'N/A';
+  const sum=trades.map(t=>({sym:t.symbol,mkt:t.market,dir:t.direction,date:t.date,entry:t.entry,exit:t.exit,qty:t.quantity,sl:t.stopLoss,strat:t.strategy,emo:t.emotion,pnl:pnl(t).toFixed(2)}));
+  const prompt=`You are an expert trading performance coach. Analyse this trader's data and identify their specific blind spots.\n\nTRADES: ${JSON.stringify(sum)}\nSTATS: trades=${trades.length}, total_pnl=${tp.toFixed(2)}, winrate=${wr}%, avg_win=${aw}, avg_loss=${al}, profit_factor=${pf}\n\nReturn ONLY valid JSON, no markdown, no text before or after:\n{"traderScore":75,"scoreGrade":"B+","scoreColor":"blue","verdict":"2 sentence honest overall assessment of this trader.","top3mistakes":["Specific mistake 1 backed by data from their trades","Specific mistake 2 backed by data","Specific mistake 3 backed by data"],"strengths":["strength 1","strength 2","strength 3"],"weaknesses":["weakness 1","weakness 2","weakness 3"],"pnlAnalysis":"2 sentences on P&L patterns and consistency.","emotionAnalysis":"2 sentences on how emotions are affecting their trading.","strategyAnalysis":"2 sentences on which strategies work and which don't.","riskAnalysis":"2 sentences on stop loss discipline and position sizing.","bestTrade":"SYMBOL: one sentence on what went right.","worstTrade":"SYMBOL: one sentence on what went wrong.","topMistake":"The single biggest repeating pattern in one sentence.","immediateAction":"One specific thing to do differently starting tomorrow.","weeklyHabits":["specific habit 1","specific habit 2","specific habit 3"],"psychologyScore":7,"riskScore":6,"consistencyScore":7,"disciplineScore":8}`;
+  try{
+    const res=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+apiKey},body:JSON.stringify({model:'llama-3.3-70b-versatile',max_tokens:2000,temperature:0.3,messages:[{role:'user',content:prompt}]})});
+    if(!res.ok){const e=await res.json();throw new Error(e.error?.message||'API error '+res.status);}
+    const data=await res.json();
+    const raw=data.choices[0].message.content.trim().replace(/```json|```/g,'').trim();
+    const r=JSON.parse(raw);
+    currentReport={r,tp,wr,aw,al,pf};
+    rptCnt++;
+    showReport(r,tp,wr,aw,al,pf);
+  }catch(e){
+    c.innerHTML=`<div class="card"><div style="color:var(--red);font-size:13px;padding:12px;background:var(--red-dim);border-radius:8px;margin-bottom:14px"><strong>Error:</strong> ${e.message}</div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button class="btn-s" onclick="rAnal()">← Back</button><button onclick="apiKey='';showKey()" class="btn-s">Change API key</button><button onclick="genAnal()" class="btn-p" style="flex:1;">Retry ↗</button></div></div>`;
+  }
+}
+
+function showReport(r,tp,wr,aw,al,pf){
+  const sc={green:'var(--green)',blue:'var(--blue)',amber:'var(--amber)',red:'var(--red)'};const gc=sc[r.scoreColor]||'var(--blue)';
+  const now=new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'});
+  document.getElementById('anal-c').innerHTML=`
+  <div class="rh">
+    <div class="rb">
+      <div class="rbrand">ZELTA · AI TRADING ANALYSIS</div>
+      <div class="rtitle">Blind Spot Report</div>
+      <div class="rdate">${now} · Based on ${trades.length} trade${trades.length>1?'s':''}</div>
+    </div>
+    <div class="kg">
+      <div class="kp"><div class="kl">Net P&L</div><div class="kv" style="color:${tp>=0?'var(--green)':'var(--red)'}">${fmt(tp)}</div></div>
+      <div class="kp"><div class="kl">Win Rate</div><div class="kv" style="color:var(--blue)">${wr}%</div></div>
+      <div class="kp"><div class="kl">Profit Factor</div><div class="kv" style="color:var(--amber)">${pf}</div></div>
+      <div class="kp"><div class="kl">Avg Win</div><div class="kv" style="color:var(--green)">+${aw}</div></div>
+      <div class="kp"><div class="kl">Avg Loss</div><div class="kv" style="color:var(--red)">-${al}</div></div>
+      <div class="kp"><div class="kl">Trades</div><div class="kv">${trades.length}</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Overall Trader Score</div>
+    <div class="ss">
+      <div style="text-align:center;min-width:90px;">
+        <div class="sbig" style="color:${gc}">${r.traderScore}</div>
+        <div style="font-size:11px;color:var(--muted)">/100</div>
+        <div class="sgr" style="color:${gc}">${r.scoreGrade}</div>
+      </div>
+      <div style="flex:1">
+        <div style="font-size:13px;color:var(--muted2);line-height:1.7;margin-bottom:12px">${r.verdict}</div>
+        <div class="sbr">
+          <div class="si"><div class="sil">Psychology</div><div class="siv" style="color:var(--blue)">${r.psychologyScore}/10</div></div>
+          <div class="si"><div class="sil">Risk Mgmt</div><div class="siv" style="color:var(--amber)">${r.riskScore}/10</div></div>
+          <div class="si"><div class="sil">Consistency</div><div class="siv" style="color:var(--purple)">${r.consistencyScore}/10</div></div>
+          <div class="si"><div class="sil">Discipline</div><div class="siv" style="color:var(--green)">${r.disciplineScore}/10</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="chips">
+      ${r.strengths.map(s=>`<span class="chip cg">✓ ${s}</span>`).join('')}
+      ${r.weaknesses.map(w=>`<span class="chip cr">✗ ${w}</span>`).join('')}
+    </div>
+  </div>
+
+  <div class="card" style="border-color:rgba(255,77,106,0.3)">
+    <div class="ct" style="color:var(--red)">🎯 Your Top 3 Repeating Mistakes</div>
+    ${r.top3mistakes.map((m,i)=>`<div style="display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted2);"><span style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px;color:var(--red);opacity:0.5;flex-shrink:0;line-height:1;">${i+1}</span><span>${m}</span></div>`).join('')}
+  </div>
+
+  ${[['P&L Analysis',r.pnlAnalysis,'blue'],['Emotion & Psychology',r.emotionAnalysis,'purple'],['Strategy Performance',r.strategyAnalysis,'green'],['Risk Management',r.riskAnalysis,'amber']].map(([t,txt,col])=>`<div class="ab"><div class="ah"><div style="width:22px;height:22px;border-radius:50%;background:var(--${col}-dim);color:var(--${col});display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0;">AI</div><div class="at">${t}</div></div><div class="ab-body">${txt}</div></div>`).join('')}
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+    <div class="ab" style="border-color:rgba(0,214,143,0.25)"><div class="ah"><span style="font-size:18px">🏆</span><div class="at" style="color:var(--green)">Best Trade</div></div><div class="ab-body" style="color:var(--green)">${r.bestTrade}</div></div>
+    <div class="ab" style="border-color:rgba(255,77,106,0.25)"><div class="ah"><span style="font-size:18px">📉</span><div class="at" style="color:var(--red)">Worst Trade</div></div><div class="ab-body" style="color:var(--red)">${r.worstTrade}</div></div>
+  </div>
+
+  <div class="card">
+    <div class="ct">Your Action Plan</div>
+    <div style="background:var(--green-dim);border-radius:var(--radius-sm);padding:14px;margin-bottom:10px;">
+      <div style="font-size:10px;font-weight:600;color:var(--green);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">⚡ Do This Today</div>
+      <div style="font-size:14px;color:var(--green);line-height:1.6;">${r.immediateAction}</div>
+    </div>
+    <div style="background:var(--red-dim);border-radius:var(--radius-sm);padding:14px;margin-bottom:14px;">
+      <div style="font-size:10px;font-weight:600;color:var(--red);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:4px;">🔄 Top Mistake To Fix</div>
+      <div style="font-size:14px;color:var(--red);line-height:1.6;">${r.topMistake}</div>
+    </div>
+    <div style="font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:0.07em;margin-bottom:10px;">3 Habits To Build This Week</div>
+    ${r.weeklyHabits.map((h,i)=>`<div style="display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--border);font-size:13px;color:var(--muted2);"><span style="font-weight:700;color:var(--text);flex-shrink:0;">${i+1}.</span>${h}</div>`).join('')}
+  </div>
+
+  <div class="wb"><strong>Disclaimer:</strong> This report is for personal journaling and self-reflection only. Not investment advice. Not SEBI registered. Consult a qualified financial advisor before making investment decisions.</div>
+
+  <div class="action-btns" style="margin-top:14px;">
+    <button class="btn-pdf" onclick="dlPDF()" id="pdf-btn">📄 Download PDF Report</button>
+    <button class="btn-x" onclick="shareX()">𝕏 Share Score on X</button>
+  </div>
+  <button onclick="rAnal()" class="btn-s" style="width:100%;margin-top:10px;">← New Analysis</button>
+  `;
+}
+
+// SHARE ON X
+function shareX(){
+  if(!currentReport) return;
+  const {r}=currentReport;
+  const mistake=r.topMistake.slice(0,55).replace(/\.$/,'');
+  const text='Zelta score: '+r.traderScore+'/100 — Grade '+r.scoreGrade+'\nTop mistake: '+mistake+'\nFind your blind spots: zeltaapps.github.io/Zelta/zelta.html\n#Zelta #Trading';
+  window.open('https://twitter.com/intent/tweet?text='+encodeURIComponent(text),'_blank');
+}
+
+// PDF DOWNLOAD
+function dlPDF(){
+  if(!currentReport){alert('Please generate a report first');return;}
+  if(typeof window.jspdf === 'undefined'){
+    alert('PDF library not loaded. Please check your internet connection and try again.');
+    return;
+  }
+  toast('Generating PDF...',4000);
+  const {r,tp,wr,aw,al,pf}=currentReport;
+  const jspdfLib = window.jspdf || window.jsPDF;
+  if(!jspdfLib){alert('PDF library not loaded. Please refresh the page and try again.');return;}
+  const {jsPDF}=jspdfLib;
+  const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+  const W=210,M=20,CW=W-M*2;
+  let y=0;
+
+  // Page 1 — Cover
+  doc.setFillColor(7,11,20);doc.rect(0,0,W,297,'F');
+  // Green accent bar
+  doc.setFillColor(0,214,143);doc.rect(0,0,W,2,'F');
+  // Brand
+  doc.setTextColor(0,214,143);doc.setFont('helvetica','bold');doc.setFontSize(32);doc.text('ZELTA',W/2,50,{align:'center'});
+  doc.setTextColor(255,255,255);doc.setFontSize(14);doc.text('AI Trading Analysis Report',W/2,62,{align:'center'});
+  doc.setTextColor(107,122,153);doc.setFontSize(10);doc.text('Your trading blind spots. Exposed.',W/2,72,{align:'center'});
+  // Score circle area
+  doc.setFillColor(14,21,37);doc.roundedRect(M,85,CW,60,4,4,'F');
+  const sc={green:[0,214,143],blue:[77,158,255],amber:[255,181,71],red:[255,77,106]}[r.scoreColor]||[77,158,255];
+  doc.setTextColor(...sc);doc.setFont('helvetica','bold');doc.setFontSize(52);doc.text(String(r.traderScore),W/2,120,{align:'center'});
+  doc.setFontSize(18);doc.text(`Grade: ${r.scoreGrade}`,W/2,132,{align:'center'});
+  doc.setTextColor(139,155,191);doc.setFontSize(10);doc.text('Overall Trader Score',W/2,142,{align:'center'});
+  // Stats row
+  const stats=[['Net P&L',fmt(tp)],[`Win Rate`,wr+'%'],['Profit Factor',pf],['Avg Win','+'+aw],['Avg Loss','-'+al],['Trades',String(trades.length)]];
+  const sw=CW/3;
+  stats.forEach(([l,v],i)=>{const col=i%3,row=Math.floor(i/3);const x=M+col*sw+sw/2;const yy=158+row*20;doc.setFillColor(20,29,48);doc.roundedRect(M+col*sw+1,yy-8,sw-2,18,2,2,'F');doc.setTextColor(...sc);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text(v,x,yy,{align:'center'});doc.setTextColor(107,122,153);doc.setFontSize(8);doc.text(l.toUpperCase(),x,yy+7,{align:'center'});});
+  // Date
+  doc.setTextColor(107,122,153);doc.setFontSize(9);doc.text(`Generated: ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})}`,W/2,220,{align:'center'});
+  doc.text(`Based on ${trades.length} trades`,W/2,228,{align:'center'});
+  // Sub scores
+  const subs=[['Psychology',r.psychologyScore,[77,158,255]],['Risk Mgmt',r.riskScore,[255,181,71]],['Consistency',r.consistencyScore,[167,139,250]],['Discipline',r.disciplineScore,[0,214,143]]];
+  subs.forEach(([l,v,c],i)=>{const x=M+i*(CW/4)+CW/8;doc.setFillColor(14,21,37);doc.roundedRect(M+i*(CW/4)+1,238,CW/4-2,20,2,2,'F');doc.setTextColor(...c);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text(v+'/10',x,249,{align:'center'});doc.setTextColor(107,122,153);doc.setFontSize(7);doc.text(l.toUpperCase(),x,256,{align:'center'});});
+  // Footer
+  doc.setFillColor(0,214,143);doc.rect(0,291,W,6,'F');
+  doc.setTextColor(7,11,20);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text('ZELTA · Your trading blind spots. Exposed. · zeltaapps.github.io/Zelta/zelta.html',W/2,295,{align:'center'});
+
+  // Page 2 — Analysis
+  doc.addPage();
+  doc.setFillColor(7,11,20);doc.rect(0,0,W,297,'F');
+  doc.setFillColor(0,214,143);doc.rect(0,0,W,2,'F');
+  y=20;
+  // Section helper
+  function secHead(title,col=[0,214,143]){doc.setFillColor(14,21,37);doc.rect(M,y,CW,10,'F');doc.setFillColor(...col);doc.rect(M,y,3,10,'F');doc.setTextColor(...col);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(title.toUpperCase(),M+6,y+7);y+=16;}
+  function bodyText(txt,color=[139,155,191]){doc.setTextColor(...color);doc.setFont('helvetica','normal');doc.setFontSize(9);const lines=doc.splitTextToSize(txt,CW);doc.text(lines,M,y);y+=lines.length*5+4;}
+  function checkPage(){if(y>260){doc.addPage();doc.setFillColor(7,11,20);doc.rect(0,0,W,297,'F');doc.setFillColor(0,214,143);doc.rect(0,0,W,2,'F');y=20;}}
+
+  secHead('Overall Verdict');bodyText(r.verdict);checkPage();
+  secHead('Your Top 3 Repeating Mistakes',[255,77,106]);
+  r.top3mistakes.forEach((m,i)=>{doc.setTextColor(255,77,106);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text(`${i+1}.`,M,y);doc.setTextColor(139,155,191);doc.setFont('helvetica','normal');doc.setFontSize(9);const lines=doc.splitTextToSize(m,CW-10);doc.text(lines,M+8,y);y+=lines.length*5+4;checkPage();});
+  y+=4;checkPage();
+  secHead('P&L Analysis');bodyText(r.pnlAnalysis);checkPage();
+  secHead('Emotion & Psychology',[167,139,250]);bodyText(r.emotionAnalysis);checkPage();
+  secHead('Strategy Performance',[0,214,143]);bodyText(r.strategyAnalysis);checkPage();
+  secHead('Risk Management',[255,181,71]);bodyText(r.riskAnalysis);checkPage();
+  y+=4;
+  doc.setFillColor(14,21,37);doc.roundedRect(M,y,CW/2-4,28,2,2,'F');doc.setFillColor(0,214,143);doc.rect(M,y,3,28,'F');doc.setTextColor(0,214,143);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('BEST TRADE',M+6,y+7);doc.setTextColor(139,155,191);doc.setFont('helvetica','normal');doc.setFontSize(8);const bl=doc.splitTextToSize(r.bestTrade,CW/2-14);doc.text(bl,M+6,y+13);
+  doc.setFillColor(14,21,37);doc.roundedRect(W/2+2,y,CW/2-4,28,2,2,'F');doc.setFillColor(255,77,106);doc.rect(W/2+2,y,3,28,'F');doc.setTextColor(255,77,106);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('WORST TRADE',W/2+8,y+7);doc.setTextColor(139,155,191);doc.setFont('helvetica','normal');doc.setFontSize(8);const wl=doc.splitTextToSize(r.worstTrade,CW/2-14);doc.text(wl,W/2+8,y+13);
+  y+=36;checkPage();
+
+  secHead('Action Plan',[0,214,143]);
+  doc.setFillColor(0,30,20);doc.roundedRect(M,y,CW,14,2,2,'F');doc.setTextColor(0,214,143);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('DO THIS TODAY:',M+4,y+6);doc.setFont('helvetica','normal');doc.setFontSize(8);const al2=doc.splitTextToSize(r.immediateAction,CW-40);doc.text(al2,M+4,y+11);y+=16+al2.length*4;checkPage();
+  doc.setTextColor(107,122,153);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('3 HABITS TO BUILD THIS WEEK:',M,y);y+=6;
+  r.weeklyHabits.forEach((h,i)=>{doc.setTextColor(139,155,191);doc.setFont('helvetica','normal');doc.setFontSize(8);const hl=doc.splitTextToSize(`${i+1}. ${h}`,CW);doc.text(hl,M,y);y+=hl.length*5+2;checkPage();});
+
+  // Trade log page
+  if(trades.length>0){
+    doc.addPage();doc.setFillColor(7,11,20);doc.rect(0,0,W,297,'F');doc.setFillColor(0,214,143);doc.rect(0,0,W,2,'F');
+    y=20;secHead('Trade Log');
+    const th=['Date','Symbol','Dir','Entry','Exit','P&L','Emotion'];const tw=[28,30,16,22,22,20,30];
+    doc.setFillColor(14,21,37);doc.rect(M,y,CW,8,'F');
+    let tx=M;th.forEach((h,i)=>{doc.setTextColor(107,122,153);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text(h,tx+1,y+5);tx+=tw[i];});y+=10;
+    trades.slice(0,30).forEach(t=>{const p=pnl(t);checkPage();doc.setFillColor(i%2===0?14:10,i%2===0?21:16,i%2===0?37:28);doc.rect(M,y-4,CW,8,'F');tx=M;const row=[t.date.slice(5),t.symbol,t.direction==='Long'?'L':'S',t.entry,t.exit,fmt(p),t.emotion];row.forEach((v,i)=>{if(i===5){doc.setTextColor(p>=0?0:255,p>=0?214:77,p>=0?143:106);}else{doc.setTextColor(139,155,191);}doc.setFont('helvetica',i===5?'bold':'normal');doc.setFontSize(7);doc.text(String(v).slice(0,12),tx+1,y+1);tx+=tw[i];});y+=8;});
+  }
+
+  // Disclaimer page
+  doc.addPage();doc.setFillColor(7,11,20);doc.rect(0,0,W,297,'F');doc.setFillColor(0,214,143);doc.rect(0,0,W,2,'F');
+  y=40;doc.setTextColor(0,214,143);doc.setFont('helvetica','bold');doc.setFontSize(14);doc.text('ZELTA',W/2,y,{align:'center'});y+=10;
+  doc.setTextColor(139,155,191);doc.setFontSize(9);doc.text('Your trading blind spots. Exposed.',W/2,y,{align:'center'});y+=20;
+  doc.setTextColor(107,122,153);doc.setFont('helvetica','bold');doc.setFontSize(8);doc.text('DISCLAIMER',M,y);y+=8;
+  doc.setFont('helvetica','normal');doc.setFontSize(8);const disc='This report is generated by Zelta for personal trading journal and self-reflection purposes only. It does not constitute investment advice, buy/sell recommendations, or financial guidance of any kind. Zelta is not a SEBI registered investment advisor. All analysis is based solely on the trade data provided by the user. Past trading patterns do not predict or guarantee future results. Users should exercise their own judgment and consult a qualified, SEBI-registered financial advisor before making any investment or trading decisions.';const dl=doc.splitTextToSize(disc,CW);doc.setTextColor(107,122,153);doc.text(dl,M,y);
+  doc.setFillColor(0,214,143);doc.rect(0,291,W,6,'F');doc.setTextColor(7,11,20);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.text('ZELTA · Your trading blind spots. Exposed. · zeltaapps.github.io/Zelta/zelta.html',W/2,295,{align:'center'});
+
+  doc.save(`Zelta_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+  toast('✓ PDF downloaded!');
+}
+
+// PAYWALL
+function showPW(){
+  document.getElementById('anal-c').innerHTML=`<div class="pw"><div style="font-size:40px;margin-bottom:12px">🔒</div><div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;margin-bottom:8px">Free analyses used up</div><p style="font-size:13px;color:var(--muted2);margin-bottom:20px;line-height:1.7;max-width:320px;margin-left:auto;margin-right:auto;">Unlock unlimited AI analysis for a one-time payment. No subscription.</p><div class="pw-p">$19</div><div class="pw-pe">One time · Unlimited forever</div><ul class="pw-f"><li>Unlimited AI analyses</li><li>All markets — Stocks, F&amp;O, Crypto, Forex</li><li>Top 3 mistake identification</li><li>PDF download of every report</li><li>Share score on X</li><li>Psychology &amp; emotion analysis</li></ul><a href="${GUMROAD}" target="_blank" class="btn-u">Unlock Full Access →</a></div>`;
+}
+
+updateBadge();
+</script>
+</body>
+</html>
